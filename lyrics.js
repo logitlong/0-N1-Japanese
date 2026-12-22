@@ -29,7 +29,7 @@ function now() {
   }
   const t = P.track && pl.info(P.track.lesson);
   if (t) return { title: data.titleText(t.unit), lang: data.titleLang(t.unit), sub: `${data.placeName(t.unit)} · ${pl.trackLabel(t.lesson, P.track.k)}`, line: "" };
-  return { title: "原声", sub: "", line: "" };
+  return { title: /-(say|kana)\.m4a/.test(P.clipKey || "") ? "电脑读音" : "原声", sub: "", line: "" };
 }
 
 // ---------- 底部播放条 ----------

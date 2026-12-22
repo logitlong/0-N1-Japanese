@@ -5,6 +5,7 @@ import { esc, richHTML, pitchOf, mixHTML } from "./rich.js";
 import { plain } from "./content.js";
 import { hasTimes, readFile, voiceName } from "./data.js";
 import { I, prefs } from "./ui.js";
+import { kanaHTML, alikeHTML, table2HTML } from "./kana.js";
 
 export const hide = () => `${prefs.kana ? "" : "nokana"} ${prefs.zh ? "" : "nozh"}`;
 export const check = (b) => (b?.review ? `<span class="tag">待核对</span>` : "");
@@ -58,11 +59,22 @@ export function wordCardHTML(p, b, more = "") {
     ${formsHTML(d)}
     ${extra ? `<div class="wx">${extra}</div>` : ""}${more}${marks(p.idOf(b), true)}</article>`;
 }
+// 读法表：一格一个，点了就听
+export function numsHTML(p, g) {
+  return `<div class="nums">${g.items.map((b) => {
+    const d = p.find(b), can = hasTimes(d, "j");
+    return `<${can ? `button data-say="${esc(d.id)}"` : "div"} class="num"><b class="ja" lang="ja">${esc(plain(b.rich))}</b><span class="wk">${pitchOf(b)}</span>${b.zh ? `<span class="zh">${mixHTML(b.zh)}</span>` : ""}</${can ? "button" : "div"}>`;
+  }).join("")}</div>`;
+}
 export function blockHTML(p, b) {
   switch (b?.t) {
     case "h": return `<h4>${mixHTML(b.rich)}${check(b)}</h4>`;
     case "text": return b.sents?.length ? b.sents.map((x) => sentenceHTML(p, { ...x, t: "ex", lesson: b.lesson }, { big: true })).join("") + (b.sents.some((x) => x.zh) ? "" : zhHTML(b.zh)) + check(b) : sentenceHTML(p, b, { big: true });
     case "ex": return sentenceHTML(p, b);
+    case "nums": return numsHTML(p, b);
+    case "kana": return kanaHTML(b);
+    case "alike": return alikeHTML(b);
+    case "table2": return table2HTML(b);
     case "word": return miniWord(p, b).replace(/^<li/, "<div").replace(/<\/li>$/, "</div>");
     case "img": return safePath(b.f) ? `<figure><button class="slide" data-act="zoom" aria-label="放大图片"><img data-img="${esc(b.f)}" alt="${esc(b.alt || "插图")}" width="${Number(b.w) || 4}" height="${Number(b.h) || 3}"></button></figure>` : "";
     default: return b?.rich ? `<p class="hnote">${mixHTML(noBullet(b.rich))}${check(b)}</p>` : "";
@@ -85,6 +97,16 @@ export function gramHTML(p, g) {
   };
   return `${g.name ? `<h2 class="gname">${g.n != null ? `<span class="no">${esc(g.n)}</span>` : ""}<span>${mixHTML(g.name)}${check(g)}</span></h2>` : ""}${part(g)}${g.more.map((c) => part(c, true)).join("")}`;
 }
+// 发音篇：假名表、写法、说明。连着的几张图排在一行
+export function leadHTML(p) {
+  let out = "", figs = "";
+  for (const b of [...p.content.lead, null]) {
+    if (b?.t === "img") { figs += blockHTML(p, b); continue; }
+    if (figs) { out += `<div class="lfigs">${figs}</div>`; figs = ""; }
+    if (b) out += blockHTML(p, b);
+  }
+  return out;
+}
 export function textBodyHTML(p) {
   return p.content.text.map((b) => blockHTML(p, b)).join("");
 }
@@ -93,6 +115,7 @@ export function teachingHTML(p, lesson) {
   const words = () => (p.words.length ? `<div class="wgrid ${hide()}">${p.content.words.map((b) => (b.t === "word" ? wordCardHTML(p, b) : blockHTML(p, b))).join("")}</div>` : "");
   const gram = () => (p.points.length ? p.points.map((g) => `<section class="gpoint ${hide()}">${gramHTML(p, g)}</section>`).join("") : "");
   const text = () => (p.content.text.length ? `<div class="reading ${hide()}">${textBodyHTML(p)}</div>` : "");
+  if (p.content.lead.length) return `<div class="lead">${leadHTML(p)}</div>${p.words.length ? `<h3 class="leadwords">单词</h3><div class="wgrid ${hide()}">${p.words.map((b) => wordCardHTML(p, b)).join("")}</div>` : ""}`;
   const by = { 单词: [words], 语法: [gram], 课文: [text] }[lesson?.kind] || [words, gram, text];
   const html = by.map((f) => f()).join("");
   return html || `<div class="empty"><span class="orb">${I.ear}</span><p>这一段只有声音，没有文字</p><p class="muted">直接听就行。</p></div>`;

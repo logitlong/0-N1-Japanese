@@ -1,7 +1,7 @@
 // 只缓存网页自己的文件，没网时也能打开。线上版发布时，tools/deploy-app.sh 会把 shell-v 后面换成内容的指纹。课程内容不经过这里；发给 GitHub 的请求（含令牌）也不经过缓存。
 const SCOPE = new URL("./", self.location).pathname;
-const CACHE = `n1jp:shell-ve9f9d20254:${SCOPE}`; // 名字带冒号：同一网址下别的应用清缓存时不会清掉它
-const FILES = ["./", "style.css", "lyrics.css", "use.css", "quiz.css", "notes.css", "mindmap.css", "net.css", "app.js", "ui.js", "icons.js", "data.js", "render.js", "today.js", "courses.js", "unit.js", "words.js", "gram.js", "cards.js", "practice.js", "review.js", "record.js", "downloads.js", "lyrics.js", "lyric.js", "steps.js", "use.js", "use-core.js", "quiz.js", "quiz-core.js", "notes.js", "notes-core.js", "mindmap.js", "mindmap-core.js", "net.js", "net-core.js", "net-data.js", "api.js", "mic.js", "store.js", "player.js", "content.js", "merge.js", "srs.js", "rich.js", "wav.js", "github.js", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
+const CACHE = `n1jp:shell-v71cc55ae8d:${SCOPE}`; // 名字带冒号：同一网址下别的应用清缓存时不会清掉它
+const FILES = ["./", "style.css", "lyrics.css", "use.css", "quiz.css", "notes.css", "mindmap.css", "net.css", "style-kana.css", "app.js", "ui.js", "icons.js", "data.js", "render.js", "today.js", "courses.js", "unit.js", "kana.js", "kana-step.js", "words.js", "gram.js", "cards.js", "practice.js", "review.js", "record.js", "downloads.js", "lyrics.js", "lyric.js", "steps.js", "use.js", "use-core.js", "quiz.js", "quiz-core.js", "notes.js", "notes-core.js", "mindmap.js", "mindmap-core.js", "net.js", "net-core.js", "net-data.js", "api.js", "mic.js", "store.js", "player.js", "content.js", "merge.js", "srs.js", "rich.js", "wav.js", "github.js", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
 
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(self.location.hostname);
 

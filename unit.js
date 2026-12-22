@@ -10,6 +10,7 @@ import { wordsStep } from "./words.js";
 import { gramStep } from "./gram.js";
 import { drillStep } from "./practice.js";
 import { useStep, whenUsed } from "./use.js";
+import { kanaStep, bindKana } from "./kana-step.js";
 import { openLyrics } from "./lyrics.js";
 import { downloadBox } from "./downloads.js";
 import { unitHref, nextThing } from "./today.js";
@@ -149,6 +150,7 @@ async function listenStep(p, box) {
     <section class="panel fill"><div class="bar"><h2 id="teachname"></h2>${toggles()}</div><div class="scroll" id="teach"></div></section>
     <aside class="panel fill tracks" aria-label="音频"><div class="scroll">${trackList(p, desk.lesson)}${store.LOCAL ? "" : `<div data-dl="unit:${esc(u.id)}">${downloadBox(`unit:${u.id}`)}</div>`}</div>
       <div class="sidefoot" id="lfoot"></div></aside></div>`;
+  if (p.content.lead.length) bindKana($("#teach"), hydrate);
   listenFoot();
   widths(box);
   drawTeaching();
@@ -167,7 +169,7 @@ function textStep(p, box) {
 }
 ACTS["like-song"] = () => openLyrics({ what: "text", scope: "unit", unit: desk.p.unit, start: true });
 
-const VIEWS = { listen: listenStep, text: textStep, words: wordsStep, gram: gramStep, drill: drillStep, use: (p, box, alive) => useStep(p, box, alive, { foot, unitHref }) };
+const VIEWS = { listen: listenStep, kana: (p, box, alive) => kanaStep(p, box, alive, { hydrate, foot, refreshSteps }), text: textStep, words: wordsStep, gram: gramStep, drill: drillStep, use: (p, box, alive) => useStep(p, box, alive, { foot, unitHref }) };
 whenUsed(() => refreshSteps());
 PAGES.unit = async (r, alive, main) => {
   const u = pl.unit(r.a) || pl.info(r.a)?.unit;

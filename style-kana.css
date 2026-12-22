@@ -1,0 +1,78 @@
+/* 发音篇：假名表、易混假名、对照表、小练习。颜色和尺寸只用 style.css 里的变量 */
+.kn, .kn-alike { display: flex; flex-direction: column; gap: var(--s3); margin-bottom: var(--s5); }
+.kn-name { font-size: var(--fs3); color: var(--muted); }
+.kn-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s1); max-width: 560px; }
+.kn-grid.cols3 { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 336px; }
+.kn-cell, .kn-like { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 72px; padding: var(--s1) 0; border: 1px solid var(--line); border-radius: var(--r1); background: var(--panel); color: var(--ink); cursor: pointer; }
+.kn-top { display: flex; align-items: baseline; justify-content: center; gap: 3px; white-space: nowrap; }
+.kn-cell .kn-h { font: 600 1.75rem/1.25 var(--ja); }
+.kn-k { font: 400 var(--fs3)/1 var(--ja); color: var(--muted); }
+.kn-r { font-size: var(--fs2); color: var(--muted); }
+.kn-cell[aria-pressed="true"] { background: var(--soft); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.kn-cell[aria-pressed="true"] :is(.kn-h, .kn-k, .kn-r) { color: var(--deep); }
+@media (max-width: 420px) {
+  .kn-cell .kn-h { font-size: 1.4rem; }
+  .kn-k { font-size: var(--fs1); }
+}
+@media (hover: hover) { .kn-cell:hover, .kn-like:hover, .kq-opt:hover:not(:disabled) { border-color: var(--accent); } }
+
+.kn-detail { max-width: 560px; padding: var(--s3); border: 1px solid var(--line2); border-radius: var(--r2); background: var(--panel); }
+.kn-dhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); }
+.kn-roma { font-size: var(--fs5); color: var(--ink2); }
+.kn-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); margin-top: var(--s3); text-align: center; }
+.kn-big { font: 600 var(--fs9)/1.3 var(--ja); }
+.kn-from { font-size: var(--fs3); color: var(--muted); }
+.kn-stroke { max-width: 220px; margin: var(--s2) auto 0; padding: 4px; border: 1px solid var(--line); border-radius: var(--r1); background: white; } /* 写法图是白底彩色笔画，夜间也保持白底 */
+.kn-stroke img { display: block; width: 100%; height: auto; max-height: 300px; object-fit: contain; }
+
+.kn-alike ul { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: flex-start; }
+.kn-alike li { width: 88px; }
+.kn-like { width: 100%; padding: var(--s1) var(--s2); }
+.kn-like .kn-h { font: 600 var(--fs8)/1.3 var(--ja); }
+
+.kn-table { width: 100%; max-width: 560px; margin-bottom: var(--s5); border-collapse: collapse; background: var(--panel); font-size: var(--fs4); }
+.kn-table caption { padding-bottom: var(--s2); text-align: left; font-size: var(--fs3); font-weight: 600; color: var(--muted); }
+.kn-table :is(th, td) { padding: var(--s2) var(--s3); border: 1px solid var(--line); text-align: left; vertical-align: top; }
+.kn-table thead th { background: var(--sunk); font-size: var(--fs2); color: var(--muted); }
+.kn-table tbody th { font-family: var(--ja); white-space: nowrap; }
+
+.kn-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: 44px; padding: 0 var(--s4); border: 1px solid var(--line2); border-radius: var(--pill); background: var(--panel); color: var(--deep); font-size: var(--fs3); font-weight: 600; cursor: pointer; }
+.kn-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on); }
+.kn-btn.quiet { border-color: transparent; background: transparent; color: var(--muted); }
+
+.kq { display: flex; flex-direction: column; align-items: center; gap: var(--s3); max-width: 560px; padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r3); background: var(--panel); text-align: center; }
+.kq-title { font-size: var(--fs5); font-weight: 700; color: var(--deep); }
+.kq-sub { font-size: var(--fs3); color: var(--muted); }
+.kq-modes, .kq-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2); }
+.kq-head { display: flex; align-items: center; justify-content: space-between; width: 100%; font-size: var(--fs3); color: var(--muted); }
+.kq-q { font: 700 3.5rem/1.3 var(--ja); }
+.kq-listen { min-height: 80px; padding: 0 var(--s6); }
+.kq-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); width: 100%; }
+.kq-opt { display: grid; grid-template-columns: 24px 1fr 24px; align-items: center; min-height: 64px; padding: 0 var(--s2); border: 1px solid var(--line2); border-radius: var(--r2); background: var(--panel); color: var(--ink); cursor: pointer; }
+.kq-opt:disabled { opacity: 1; cursor: default; }
+.kq-num { font-size: var(--fs1); color: var(--muted); }
+@media (hover: none) { .kq-num { visibility: hidden; } }
+.kq-face { font-size: var(--fs8); }
+.kq-face[lang="ja"] { font-family: var(--ja); }
+.kq-mark .ic { display: block; }
+.kq-opt.ok { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); background: var(--soft); color: var(--deep); }
+.kq-opt.bad { border-color: var(--red); box-shadow: inset 0 0 0 2px var(--red); color: var(--red); }
+.kq-result { display: flex; flex-direction: column; align-items: center; gap: var(--s2); min-height: 80px; }
+.kq-ok { color: var(--deep); font-weight: 600; }
+.kq-no { color: var(--red); font-weight: 600; }
+.kq-bad { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2); }
+.kq-bad li { min-width: 96px; }
+
+/* 「听」和「假名」两步里，单词前面的那一整块 */
+.lead { display: flex; flex-direction: column; gap: var(--s2); max-width: 44rem; margin: 0 auto; padding: var(--s5) var(--s5) var(--s4); }
+.lead > h4 { margin-top: var(--s4); font-size: var(--fs6); color: var(--deep); }
+.lead > h4:first-child { margin-top: 0; }
+.lead .kn, .lead .kn-alike, .lead .kn-table { margin-bottom: var(--s3); }
+.lead .kn-name { font-size: var(--fs3); font-weight: 600; color: var(--muted); }
+.lfigs { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: flex-start; margin: var(--s2) 0; }
+.lfigs .slide { max-width: 100%; margin: 0; }
+.lfigs .slide img { width: auto; max-width: 100%; max-height: 300px; }
+.leadwords { max-width: 44rem; margin: 0 auto; padding: var(--s4) var(--s5) var(--s2); font-size: var(--fs6); color: var(--deep); }
+.kdrill { max-width: 560px; margin: 0 auto; padding: var(--s5) var(--s4); }
+.kanastep .stepfoot { padding: 0 var(--s5) var(--s5); }
+@media (max-width: 720px) { .lead, .leadwords { padding-left: var(--s4); padding-right: var(--s4); } .lfigs .slide img { max-height: 220px; } }

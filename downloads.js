@@ -13,7 +13,8 @@ const lessonBytes = (l) => pl.tracksOf(l).reduce((s, f) => s + (f.bytes || 0), 0
 const downState = (l) => { const f = pl.tracksOf(l), n = f.filter((x) => store.downloaded.has(x.f)).length; return n && n === f.length ? "all" : n ? "some" : "none"; };
 const imagesOf = (h) => {
   const out = [];
-  const walk = (list) => (list || []).forEach((b) => { if (b?.t === "img" && safePath(b.f)) out.push(b.f); if (b?.items) walk(b.items); });
+  const add = (f) => { if (safePath(f)) out.push(f); };
+  const walk = (list) => (list || []).forEach((b) => { if (b?.t === "img") add(b.f); if (b?.img) [].concat(b.img).forEach(add); if (b?.items) walk(b.items); if (b?.cells) walk(b.cells); });
   walk(h?.blocks);
   return out;
 };
@@ -47,6 +48,7 @@ async function runJob(l, job) {
     }
     for (const f of imagesOf(handout)) await store.saveFile(f, job.ctrl.signal);
     for (const f of new Set(drills.filter((d) => d.by).map((d) => d.f))) if (!store.downloaded.has(f)) await store.saveFile(f, job.ctrl.signal); // 补的声音
+    if (data.kana && l.id.startsWith("fy-") && !store.downloaded.has(data.kana.f)) await store.saveFile(data.kana.f, job.ctrl.signal);
     for (const f of await extrasOf(pl.info(l.id).unit)) if (!store.downloaded.has(f)) await store.saveFile(f, job.ctrl.signal);
     jobs.delete(l.id);
   } catch (e) {

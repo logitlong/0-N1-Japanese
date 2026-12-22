@@ -3,7 +3,7 @@ import * as store from "./store.js";
 import * as pl from "./player.js";
 import { usable, lessonOfCard, settle, undone, dayKey } from "./srs.js";
 import { mergeUnit, clipFinder, plain } from "./content.js";
-import { catOf, timed, buildQueue } from "./lyric.js";
+import { catOf, timed, buildQueue, voicedTrack } from "./lyric.js";
 import { stepProgress, gramPoints } from "./steps.js";
 import { useTrack, partDone, gramName } from "./use-core.js";
 import { loadSeen } from "./net-data.js";
@@ -11,6 +11,7 @@ import { toast, esc } from "./ui.js";
 import { richHTML } from "./rich.js";
 
 export const PREFERRED = ["ex", "fy", "n5", "n4", "n3", "n2", "n1"]; // 学习顺序：试听、发音，再从 N5 到 N1
+export let kana = null; // 每个假名的声音：{ f, at: { ka: [起, 止] } }
 export let catalog = null, catalogAt = 0, readyLevels = new Set();
 const drillCache = new Map(), unitCache = new Map();
 export const readLesson = (l) => store.loadJSON(`data/handouts/${l.id}.json`, catalog.version);
@@ -117,6 +118,7 @@ export async function loadUnit(u) {
     try { drills.set(lesson.id, await drillsOf(lesson.id)); } catch (e) { failed.push(e.message); }
     return { lesson, handout };
   }));
+  if (u.level.id === "fy" && !kana) try { kana = await store.loadJSON("data/kana.json", catalog.version); } catch (e) { failed.push(e.message); }
   await loadSeen(u.id);
   const content = mergeUnit(parts);
   const find = clipFinder(drills, u.lessons.map((l) => l.id));
@@ -141,12 +143,17 @@ export async function loadUnit(u) {
     sentenceName: u.grouped ? "课文" : "句子",
     tracks: u.lessons.flatMap((l) => pl.tracksOf(l).map((t) => ({ lesson: l.id, k: t.k }))),
     textIds: ids(sentences), wordIds: ids(words), gramPoints: points.length, gramIds: ids(gramEx),
-    drillIds: all.map((d) => d.id), useId: useIndex.units[u.id] ? u.id : "",
+    drillIds: content.lead.length ? [] : all.map((d) => d.id), kana: content.lead.some((b) => b.t === "kana" && b.cells.length > 2) ? u.id : "", useId: useIndex.units[u.id] ? u.id : "",
   };
   words.forEach((b) => { const id = idOf(b); if (id) { wordIds.add(id); itemNames.set(id, plain(b.rich)); } });
   const p = { unit: u, parts, content, find, idOf, drills: all, sentences, words, points, info, failed: failed[0] || "" };
   unitCache.set(u.id, p);
   return p;
+}
+// 前面几课学过的假名（练习时「连前面学过的一起练」）
+export async function kanaBefore(u) {
+  const list = u.level.lessons.slice(0, u.level.lessons.findIndex((l) => l.id === u.lessons[0].id)).filter((l) => l.handout);
+  return (await Promise.all(list.map((l) => readLesson(l).catch(() => null)))).flatMap((h) => h?.blocks || []);
 }
 export const cachedUnit = (id) => unitCache.get(id);
 export const stepsOf = (p) => stepProgress(p.info, store.S);
@@ -184,6 +191,8 @@ export async function lyricQueue(what, scope, unit) {
     try { drills = await rawDrills(lesson.id); } catch {}
     const u = pl.info(lesson.id)?.unit;
     remember(drills.filter(usable));
+    const title = u ? titleText(u) : lesson.title;
+    if (!lesson.read) return { lesson, title, unitId: u?.id, ...voicedTrack(drills) }; // 发音篇没有朗读版：单词用电脑读音连着放
     return { lesson, drills: drills.filter((d) => !d.by && (d.ok !== false || timed({ ...d, ok: true }))), path: lesson.read?.f, duration: lesson.read?.sec, title: u ? titleText(u) : lesson.title, unitId: u?.id };
   }));
   return buildQueue(rows, what);

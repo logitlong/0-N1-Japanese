@@ -66,6 +66,8 @@ export function unitTree(p, unit) {
   const { node, block, word } = builder(p.idOf);
   const root = node({ label: unit.id });
   const section = (label, kids) => { if (kids.length) root.kids.push(node({ label, sec: true, kids })); };
+  section("假名", (p.content.lead || []).flatMap((b) => (b.t === "kana" ? [node({ text: [`${b.name}：${b.cells.filter(Boolean).map((c) => `${c.h} ${c.k} ${c.r}`).join("、")}`] })]
+    : b.t === "alike" ? [node({ lb: "容易混淆", text: [b.items.map((x) => `${x.h || x.k} ${x.r}`).join("、")] })] : b.t === "table2" ? b.rows.map((r) => node({ text: [r.join("：")] })) : block(b))));
   section(unit.grouped ? "课文" : "句子", p.content.text.filter((b) => b.t !== "h").flatMap(block));
   section("语法", p.points.flatMap((g) => {
     const part = (c) => (c.items || []).flatMap(block);
@@ -77,7 +79,7 @@ export function unitTree(p, unit) {
     const named = g.name && filled(g.name);
     return named || kids.length ? [node({ ...(named ? { text: g.name } : { label: "说明" }), point: true, check: !!g.review, kids })] : [];
   }));
-  section("单词", p.content.words.filter((b) => b.t !== "h").flatMap((b) => (b.t === "word" ? word(b, true) : block(b))));
+  section("单词", p.content.words.filter((b) => b.t !== "h").flatMap((b) => (b.t === "word" ? word(b, true) : b.t === "nums" ? [node({ text: [b.items.map((x) => `${plain(x.rich)}（${x.kana}）`).join("、")] })] : block(b))));
   return root;
 }
 

@@ -3,7 +3,7 @@ import { plan, usable } from "./srs.js";
 import { catOf } from "./lyric.js";
 import { UNIT_PARTS, useDone } from "./use-core.js";
 
-export const STEP_NAMES = { listen: "听", text: "课文", words: "单词", gram: "语法", drill: "练", use: "用" };
+export const STEP_NAMES = { listen: "听", kana: "假名", text: "课文", words: "单词", gram: "语法", drill: "练", use: "用" };
 
 // info: { sentenceName, tracks:[{lesson,k}], textIds, wordIds, gramPoints, gramIds, drillIds }
 export function stepProgress(info, S) {
@@ -13,6 +13,8 @@ export function stepProgress(info, S) {
   const add = (key, name, done, total, label) => out.push({ key, name, done, total, label, complete: total > 0 && done >= total });
   const heard = info.tracks.filter((t) => S.heard[t.lesson]?.[t.k]).length;
   add("listen", STEP_NAMES.listen, heard, info.tracks.length, `${heard}/${info.tracks.length}`);
+  // 发音篇有假名表的课：练习一轮对八成算做完
+  if (info.kana) { const r = S.use[`${info.kana}/kana`], n = r?.n || 10; add("kana", STEP_NAMES.kana, r?.right || 0, Math.ceil(n * 0.8), r ? `练习 ${r.right}/${n}` : "看表、练习"); }
   if (info.textIds.length) add("text", info.sentenceName || STEP_NAMES.text, tried(info.textIds), info.textIds.length, `${tried(info.textIds)}/${info.textIds.length}`);
   if (info.wordIds.length) add("words", STEP_NAMES.words, known(info.wordIds), info.wordIds.length, `认识 ${known(info.wordIds)}/${info.wordIds.length}`);
   if (info.gramPoints) {

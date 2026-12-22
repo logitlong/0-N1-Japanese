@@ -3,6 +3,36 @@ export const plain = (rich) => (typeof rich === "string" ? rich : Array.isArray(
 
 const sectionOf = (name) => (/单词|生词|词汇/.test(name) ? "words" : /语法|句型|文法/.test(name) ? "gram" : /课文|会话|本文|短文/.test(name) ? "text" : "");
 
+// 「1時、2時、3時…」这类读法表（num）：连着的收成一块，按数字从小到大排，网页排成格子，不进单词卡
+const DIGIT = { 〇: 0, 零: 0, 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 }, UNIT = { 十: 10, 百: 100, 千: 1000 };
+export function numValue(text) {
+  const a = String(text).replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)), m = a.match(/^\d+/);
+  if (m) return Number(m[0]);
+  const k = a.match(/^[〇零一二三四五六七八九十百千万億]+/)?.[0];
+  if (!k) return null;
+  let all = 0, part = 0, d = 0;
+  for (const c of k) {
+    if (c in DIGIT) d = DIGIT[c];
+    else if (c in UNIT) { part += (d || 1) * UNIT[c]; d = 0; }
+    else { all += (part + d || 1) * (c === "万" ? 1e4 : 1e8); part = d = 0; }
+  }
+  return all + part + d;
+}
+export function groupNums(words) {
+  const out = [];
+  for (const b of words) {
+    if (!(b.t === "word" && b.num)) { out.push(b); continue; }
+    if (out.at(-1)?.t !== "nums") out.push({ t: "nums", items: [], lesson: b.lesson });
+    out.at(-1).items.push(b);
+  }
+  for (const g of out) if (g.t === "nums") {
+    let last = 0; // 没有数字的（睦月）跟着它前面那个；「何時」放最后
+    g.items = g.items.map((b, i) => { const t = plain(b.rich), v = /^(何|幾|いく)/.test(t) ? Infinity : numValue(t) ?? last; last = v === Infinity ? last : v; return { b, v, i }; })
+      .sort((a, b) => (a.v === b.v ? a.i - b.i : a.v < b.v ? -1 : 1)).map((x) => x.b);
+  }
+  return out;
+}
+
 // 和讲义脚本一样的算法：日语纯文字去掉空白后 sha1 的前 8 位（课文分句没有现成的 key 时用）
 export function sha1(text) {
   const b = new TextEncoder().encode(text), n = (((b.length + 8) >> 6) + 1) * 16, w = new Int32Array(n);
@@ -24,13 +54,19 @@ export function sha1(text) {
 }
 export const keyOf = (rich) => sha1(plain(rich).replace(/\s/g, "")).slice(0, 8);
 
-// 例句后面缩进列出的词跟着例句走
+// 例句后面缩进列出的词跟着例句走；写明属于上一句的说明（of）也挂到那句下面
 function groupItems(blocks) {
   const out = [];
+  let ex = null; // 上一句例句
   for (const b of blocks || []) {
     const last = out.at(-1);
     if (b?.t === "word" && last?.t === "ex") (last.words ||= []).push(b);
-    else if (b?.t) out.push({ ...b });
+    else if (b?.t === "note" && b.of && b.of === ex?.key) (ex.notes ||= []).push(b);
+    else if (b?.t) {
+      const c = { ...b };
+      out.push(c);
+      if (c.t === "ex") ex = c;
+    }
   }
   return out;
 }
@@ -42,14 +78,19 @@ function beforeText(blocks, i) {
   return blocks[j]?.t === "text";
 }
 
-// 一课 → { text, words, gram }；每个块记下它来自哪一课（lesson）
+// 发音篇：「单词」这个标题前面的（假名表、写法、说明）照讲义的顺序整块放在 lead，后面的是单词
 export function splitLesson(lesson, handout) {
+  const blocks = handout?.blocks || [], at = String(lesson.id).startsWith("fy-") ? blocks.findIndex((b) => b.t === "h" && plain(b.rich).trim() === "单词") : -1;
+  if (at < 0) return splitBlocks(lesson, blocks);
+  return { ...splitBlocks({ ...lesson, kind: "单词" }, blocks.slice(at + 1)), lead: blocks.slice(0, at).filter((b) => !(b.t === "h" && b.level === 1)).map((b) => ({ ...b, lesson: lesson.id })) };
+}
+// 一课 → { text, words, gram }；每个块记下它来自哪一课（lesson）
+function splitBlocks(lesson, blocks) {
   const out = { text: [], words: [], gram: [] };
   let section = lesson.kind === "单词" ? "words" : lesson.kind === "语法" ? "gram" : "text";
   let card = null, host = null; // host：可以挂说明和例句的上一个词或例句
   const tag = (b) => ({ ...b, lesson: lesson.id });
   const looseCard = (name) => { card = { name, items: [], lesson: lesson.id }; out.gram.push(card); return card; };
-  const blocks = handout?.blocks || [];
   for (let i = 0; i < blocks.length; i++) {
     const raw = blocks[i];
     if (!raw?.t) continue;
@@ -113,7 +154,7 @@ export function mergeUnit(units) {
   const images = parts.flatMap((p) => p.text).filter((b) => b.t === "img" && !have.has(b.f) && have.add(b.f));
   const words = unique("单词", "words", (b) => (b.t === "word" ? `w:${plain(b.rich)}|${plain(b.zh)}|${plain(b.mem)}` : b.t === "h" ? `h:${plain(b.rich)}` : ""));
   const gram = unique("语法", "gram", (g) => (g.name ? `${plain(g.name)}|${g.items.map((x) => plain(x.rich)).join("")}` : "")).filter((g) => g.name || g.items.length);
-  return { text: [...text, ...images], words, gram, fromAudio: units.some((u) => u.handout?.from === "audio") };
+  return { text: [...text, ...images], words: groupNums(words), gram, lead: parts.flatMap((p) => p.lead || []), fromAudio: units.some((u) => u.handout?.from === "audio") };
 }
 
 // 文字 → 原声：先找同一课的练习，再找同一篇别的课
