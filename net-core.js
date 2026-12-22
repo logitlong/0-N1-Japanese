@@ -17,9 +17,12 @@ export function indexNet(groups) {
 export const groupsOf = (ix, t, key) => (t === "gram" ? ix.gram.get(key) : ix.word.get(bare(key))) || [];
 // 学到了没有：learned 是学过的篇；教材外面的词算学过
 export const learnedOf = (g, learned) => g.members.filter((m) => !m.out && learned.has(m.unit)).length;
-export function filterGroups(list, { t, q = "", learned = null } = {}) {
+// 哪一级的组。早先做的没写，都是 N3
+export const levelOfGroup = (g) => g.level || "n3";
+export const levelsIn = (list, t) => ["n5", "n4", "n3", "n2", "n1"].filter((lv) => list.some((g) => g.t === t && levelOfGroup(g) === lv));
+export function filterGroups(list, { t, q = "", learned = null, level = "" } = {}) {
   const k = q.trim().toLowerCase();
-  return list.filter((g) => g.t === t && (!learned || learnedOf(g, learned) > 0) && (!k || [g.name, plain(g.tip), ...g.members.flatMap((m) => [m.ja, m.kana, m.zh])].some((x) => String(x || "").toLowerCase().includes(k))));
+  return list.filter((g) => g.t === t && (!level || levelOfGroup(g) === level) && (!learned || learnedOf(g, learned) > 0) && (!k || [g.name, plain(g.tip), ...g.members.flatMap((m) => [m.ja, m.kana, m.zh])].some((x) => String(x || "").toLowerCase().includes(k))));
 }
 // 按类别分成几段，没有的不出现；语法只有一段
 export function sections(list) {

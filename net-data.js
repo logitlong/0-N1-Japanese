@@ -1,6 +1,7 @@
 // 易混组、每个词还在哪里出现过：读取
 import * as store from "./store.js";
-import { indexNet, groupsOf } from "./net-core.js";
+import * as data from "./data.js";
+import { indexNet, groupsOf, levelOfGroup } from "./net-core.js";
 
 let index = {}, ix = indexNet([]), loading = null;
 const seen = new Map(); // 篇 → { 词的编号: { course, use, real } }
@@ -9,7 +10,8 @@ export const net = () => ix;
 export const loadNet = () => (loading ||= (async () => {
   index = (await read("data/net/index.json", store.LATEST)) || {};
   const doc = index.at ? await read("data/net/groups.json", index.at) : null;
-  if (doc?.groups) ix = indexNet(doc.groups); else loading = null; // 这次没读到，下次再读
+  // 还没做完的级不出现
+  if (doc?.groups) ix = indexNet(doc.groups.filter((g) => data.readyLevels.has(levelOfGroup(g)))); else loading = null; // 这次没读到，下次再读
   return ix;
 })());
 export async function loadSeen(unit) {

@@ -3,7 +3,7 @@ import * as store from "./store.js";
 import * as pl from "./player.js";
 import * as data from "./data.js";
 import { net, loadNet, loadSeen, seenOf, wordGroups, gramGroups } from "./net-data.js";
-import { NOTE_VIEWS, KINDS, bare, filterGroups, sections, runOf, doneOf, mixRun, learnedOf, moreText } from "./net-core.js";
+import { NOTE_VIEWS, KINDS, bare, filterGroups, levelsIn, levelOfGroup, sections, runOf, doneOf, mixRun, learnedOf, moreText } from "./net-core.js";
 import { richHTML, mixHTML, pitchOf } from "./rich.js";
 import { plain } from "./content.js";
 import { lessonOfCard } from "./srs.js";
@@ -15,9 +15,15 @@ import { $, $$, I, esc, ls, ACTS, PAGES, seg, onKey, toast } from "./ui.js";
 const href = (id) => `#net/${encodeURIComponent(id)}`;
 const scope = () => (ls.get("n1jp.nscope") === "mine" ? "mine" : "all");
 const learned = () => new Set(data.startedLessons().map((l) => pl.info(l.id)?.unit.id));
-const unitName = (id) => { const u = pl.unit(id); return u ? `第 ${u.no} ${u.grouped ? "篇" : "课"}` : ""; };
+// 别的级的词，写明是哪一级
+const unitName = (id, own) => { const u = pl.unit(id); return u ? `${own && u.level.id !== own ? `${u.level.id.toUpperCase()} ` : ""}第 ${u.no} ${u.grouped ? "篇" : "课"}` : ""; };
 const NAME = { gram: "语法归类", word: "易混词" };
 const views = (on) => seg("n-view", NOTE_VIEWS, on, "看哪一种笔记");
+// 看哪一级：选过就记住，没选过就是正在学的那一级
+const levelNow = () => {
+  const all = levelsIn(N.shown || [], N.t), v = ls.get("n1jp.nlevel"), cur = data.currentUnit()?.level.id;
+  return all.length < 2 || v === "all" ? "" : all.includes(v) ? v : all.includes(cur) ? cur : "";
+};
 let N = { t: "gram", q: "", list: [], off: null };
 
 const doneHTML = (g) => {
@@ -26,9 +32,9 @@ const doneHTML = (g) => {
 };
 const cardHTML = (g, mine) => `<a class="panel net-card ${mine && !learnedOf(g, mine) ? "later" : ""}" href="${href(g.id)}"><b>${esc(g.name)}${doneHTML(g)}</b><span class="net-ms" lang="ja">${g.members.map((m) => `<span>${esc(m.ja)}</span>`).join("")}</span></a>`;
 function listHTML() {
-  const mine = learned(), list = filterGroups(N.shown, { t: N.t, q: N.q, learned: scope() === "mine" ? mine : null });
+  const mine = learned(), list = filterGroups(N.shown, { t: N.t, q: N.q, level: levelNow(), learned: scope() === "mine" ? mine : null });
   N.list = list;
-  if (!list.length) return `<div class="empty"><p>${N.q ? `没有找到「${esc(N.q)}」` : "学过的篇里还没有。学到的会自动出现在这里。"}</p></div>`;
+  if (!list.length) return `<div class="empty"><p>${N.q ? `没有找到「${esc(N.q)}」${levelNow() ? "，可以选「全部」级别再找" : ""}` : "学过的篇里还没有。学到的会自动出现在这里。"}</p></div>`;
   return sections(list).map((s) => `${s.name ? `<h2 class="net-sec">${s.name}<small>${s.groups.length} 组</small></h2>` : ""}<div class="net-grid">${s.groups.map((g) => cardHTML(g, mine)).join("")}</div>`).join("");
 }
 
@@ -42,10 +48,12 @@ PAGES.net = async (r, alive, main) => {
   const g = ix.byId.get(r.a);
   N.t = g ? g.t : r.a === "word" ? "word" : "gram";
   if (g) return drawGroup(g, main);
-  const all = filterGroups(ix.list, { t: N.t });
+  const lvs = levelsIn(ix.list, N.t);
+  N.count = () => `${(levelNow() || (lvs.length > 1 ? "全部" : lvs[0] || "")).toUpperCase()} · ${filterGroups(ix.list, { t: N.t, level: levelNow() }).length} 组`;
   main.innerHTML = `<div class="notes net"><section class="panel fill n-main">
-    <div class="bar n-head"><h1>${NAME[N.t]}</h1><span class="muted">N3 · ${all.length} 组</span><span class="grow"></span>${views(N.t)}</div>
+    <div class="bar n-head"><h1>${NAME[N.t]}</h1><span class="muted net-count">${N.count()}</span><span class="grow"></span>${views(N.t)}</div>
     <div class="bar n-tools"><input class="n-q" type="search" placeholder="搜索日语、假名、中文" aria-label="搜索这些组" autocomplete="off" spellcheck="false" value="${esc(N.q)}">
+      ${lvs.length > 1 ? seg("net-level", [["all", "全部"], ...lvs.map((x) => [x, x.toUpperCase()])], levelNow() || "all", "看哪一级") : ""}
       ${seg("net-scope", [["all", "全部"], ["mine", "学过的"]], scope(), "看哪些组")}
       <button class="btn primary" data-act="net-mix">${I.target}随机考 10 题</button></div>
     <div class="scroll net-list">${listHTML()}</div></section></div>`;
@@ -58,14 +66,14 @@ PAGES.net = async (r, alive, main) => {
 function memberHTML(g, m) {
   const word = g.t === "word" && !m.out, r = word ? store.S.cards[m.id]?.r : undefined;
   const from = m.out ? `<span class="muted">教材里没有，拿来比较</span>`
-    : word ? `<button class="btn quiet" data-act="word-open" data-id="${esc(m.id)}">${I.link}${unitName(m.unit)}，看更多</button>`
-    : `<button class="btn quiet" data-act="net-gram" data-id="${esc(m.id)}" data-unit="${esc(m.unit)}">${unitName(m.unit)}的讲解${I.right}</button>`;
+    : word ? `<button class="btn quiet" data-act="word-open" data-id="${esc(m.id)}">${I.link}${unitName(m.unit, levelOfGroup(g))}，看更多</button>`
+    : `<button class="btn quiet" data-act="net-gram" data-id="${esc(m.id)}" data-unit="${esc(m.unit)}">${unitName(m.unit, levelOfGroup(g))}的讲解${I.right}</button>`;
   return `<article class="net-m"><header><h2 class="ja" lang="ja">${esc(m.ja)}</h2>${m.kana ? `<span class="n-kana" lang="ja">${esc(m.kana)}</span>` : ""}${r === 1 ? `<span class="tag">认识</span>` : r === 0 ? `<span class="tag bad">不认识</span>` : ""}</header>
     ${g.t === "word" && m.zh ? `<p class="net-zh">${esc(m.zh)}</p>` : ""}<p class="net-diff">${mixHTML(m.diff)}</p>
     <div class="net-ex"><p class="ja" lang="ja">${richHTML(m.ex)}${m.at ? sayBtn(g.audio, m.at, "例句") : ""}</p><p class="muted">${esc(m.exZh)}</p></div><footer>${from}</footer></article>`;
 }
 function drawGroup(g, main) {
-  const all = N.list.includes(g) ? N.list : filterGroups(N.shown, { t: g.t }), i = all.indexOf(g), prev = all[i - 1], next = all[i + 1];
+  const all = N.list.includes(g) ? N.list : filterGroups(N.shown, { t: g.t, level: levelOfGroup(g) }), i = all.indexOf(g), prev = all[i - 1], next = all[i + 1];
   main.innerHTML = `<div class="notes net"><section class="panel fill n-main">
     <div class="bar n-head"><a class="goback" href="#net/${g.t}" aria-label="回${NAME[g.t]}">${I.left}</a><h1>${esc(g.name)}</h1><span class="muted">${KINDS[g.kind] || NAME[g.t]}</span><span class="grow"></span>
       <span class="net-pn"><a class="btn soft ${prev ? "" : "off"}" ${prev ? `href="${href(prev.id)}"` : 'aria-disabled="true"'} aria-label="上一组">${I.left}</a><a class="btn soft ${next ? "" : "off"}" ${next ? `href="${href(next.id)}"` : 'aria-disabled="true"'} aria-label="下一组">${I.right}</a></span></div>
@@ -92,6 +100,7 @@ Object.assign(ACTS, {
   "net-run": (b) => run(net().byId.get(b.dataset.id)),
   "net-mix": () => { const list = mixRun(N.list, store.S.quiz); if (!list.length) return toast("这里还没有题"); startRun(list, { title: `${NAME[N.t]} · 随机`, back: `#net/${N.t}`, backName: `回${NAME[N.t]}`, save }); },
   "net-scope": (b) => { ls.set("n1jp.nscope", b.dataset.v); $$("[data-act=net-scope]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); $(".net-list").innerHTML = listHTML(); },
+  "net-level": (b) => { ls.set("n1jp.nlevel", b.dataset.v); $$("[data-act=net-level]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); $(".net-count").textContent = N.count(); $(".net-list").innerHTML = listHTML(); },
   // 打开那一篇语法步里的那一个
   "net-gram": (b) => { const u = b.dataset.unit, i = Number(b.dataset.id.match(/-g(\d+)$/)?.[1]) - 1; sessionStorage.setItem(`n1jp.gram.${u}`, String(Math.max(0, i))); location.hash = `#unit/${encodeURIComponent(u)}/gram`; },
   "word-open": (b) => openWord(b.dataset.id),
