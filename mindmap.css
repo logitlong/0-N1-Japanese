@@ -1,0 +1,54 @@
+/* 笔记 · 导图。节点里的样式也用在量尺寸的 .mm-measure 上，两边要一致 */
+.n-map { flex: 1; flex-direction: column; min-height: 0; } /* 显示不显示由 notes.css 管 */
+.mm { position: relative; flex: 1; min-height: 240px; overflow: hidden; background: var(--panel); }
+.mm.big { position: fixed; z-index: 60; inset: 0; padding: var(--st) var(--sr) var(--sb) var(--sl); background: var(--bg); }
+.mm-svg { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.mm.drag .mm-svg { cursor: grabbing; }
+.mm-measure { position: absolute; top: 0; left: 0; width: 2000px; visibility: hidden; pointer-events: none; }
+
+.mm-n { --mm-c: var(--deep); }
+.mm-n.b1, .mm-edges .b1 { --mm-c: var(--accent); }
+.mm-n.b2, .mm-edges .b2 { --mm-c: color-mix(in srgb, var(--accent) 55%, var(--muted)); }
+.mm-edges path { --mm-c: var(--deep); fill: none; stroke: var(--mm-c); stroke-width: 1.5; opacity: .55; }
+.mm-edges path.b1 { --mm-c: var(--accent); }
+.mm-edges path.b2 { --mm-c: color-mix(in srgb, var(--accent) 55%, var(--muted)); }
+.mm-box { fill: var(--sunk); stroke: var(--line); stroke-width: 1; }
+.mm-bg { fill: var(--panel); stroke: var(--line2); stroke-width: 1; }
+.mm-n.sec > .mm-bg { fill: var(--soft); stroke: var(--mm-c); }
+.mm-n.root > .mm-bg { fill: var(--soft); stroke: var(--accent); stroke-width: 2; }
+.mm-n.sel > .mm-bg { fill: var(--soft); stroke: var(--accent); stroke-width: 2.5; }
+
+.mm-c { display: flex; align-items: center; gap: var(--s1); width: max-content; max-width: 260px; padding: 5px 12px; color: var(--ink); font: var(--fs3)/1.55 var(--sans); }
+.mm-measure .mm-c { box-sizing: border-box; }
+.mm-t { min-width: 0; }
+.mm-t [lang="ja"] { font-size: var(--j1); }
+.mm-t .n-kana { font-size: var(--fs2); }
+.mm-t a { color: var(--deep); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.mm-n.sec .mm-c, .mm-n.root .mm-c { color: var(--deep); font-weight: 700; }
+.mm-zh { display: block; color: var(--ink2); font-size: var(--fs2); font-weight: 400; line-height: 1.5; }
+.mm-c .say { width: 32px; height: 32px; margin-right: -8px; transition: none; }
+.mm-c .say:active { transform: none; }
+
+.mm-st { stroke-width: 1.5; }
+.mm-st.st-yes { fill: var(--accent); stroke: var(--accent); opacity: .8; }
+.mm-st.st-no { fill: var(--red); stroke: var(--red); opacity: .65; }
+.mm-st.st-new { fill: var(--panel); stroke: var(--line2); }
+.mm-tg { cursor: pointer; }
+.mm-tg .hit { fill: transparent; }
+.mm-tg .dot { fill: var(--mm-c); stroke: var(--mm-c); stroke-width: 1.5; }
+.mm-tg text { fill: var(--panel); font: 700 10px var(--sans); text-anchor: middle; pointer-events: none; }
+.mm-n.open > .mm-tg .dot { fill: var(--panel); }
+.mm-n.open > .mm-tg text { display: none; }
+
+.mm-tools { position: absolute; top: var(--s2); right: var(--s2); display: flex; gap: var(--s1); }
+.mm.big .mm-tools { top: calc(var(--st) + var(--s2)); right: calc(var(--sr) + var(--s2)); }
+.mm-tools .btn { min-height: var(--tap-s); padding: 0 var(--s3); gap: var(--s1); font-size: var(--fs2); box-shadow: var(--s-1); }
+.mm-keys { position: absolute; z-index: 1; top: calc(var(--tap-s) + var(--s4)); right: var(--s2); width: min(22rem, calc(100% - var(--s4))); max-height: calc(100% - var(--tap-s) - var(--s5)); overflow-y: auto; display: flex; flex-direction: column; gap: var(--s3); padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--r2); background: var(--panel); box-shadow: var(--s-2); }
+.mm-keys kbd { flex: none; white-space: nowrap; }
+.mm-kh { display: flex; align-items: center; justify-content: space-between; }
+.mm-legend { position: absolute; left: var(--s2); bottom: var(--s2); display: flex; gap: var(--s3); padding: 2px var(--s3); border: 1px solid var(--line); border-radius: var(--pill); background: var(--panel); color: var(--muted); font-size: var(--fs1); pointer-events: none; }
+.mm.big .mm-legend { left: calc(var(--sl) + var(--s2)); bottom: calc(var(--sb) + var(--s2)); }
+.mm-legend li { display: flex; align-items: center; gap: var(--s1); }
+.mm-legend i { width: 9px; height: 9px; border: 1.5px solid var(--line2); border-radius: 50%; }
+.mm-legend i.st-yes { border-color: var(--accent); background: var(--accent); opacity: .8; }
+.mm-legend i.st-no { border-color: var(--red); background: var(--red); opacity: .65; }

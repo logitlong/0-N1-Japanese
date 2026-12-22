@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-uWTUKpVI86qi4sca+hNTTglFTHWAJ2xkQG8vNXRKSG0='; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://api.github.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f5fafc">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="0–N1 日语">
+<title>0–N1 日语学习</title>
+<script>try{var r=document.documentElement,g=function(k){return localStorage.getItem(k)},t=g("theme");if(t==="light"||t==="dark")r.dataset.theme=t;["ui","jp","jf"].forEach(function(k){var v=g("n1jp."+k);if(v&&/^[a-z]+$/.test(v))r.dataset[k]=v})}catch(e){}</script>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="lyrics.css">
+<link rel="stylesheet" href="use.css">
+<link rel="stylesheet" href="quiz.css">
+<link rel="stylesheet" href="notes.css">
+<link rel="stylesheet" href="mindmap.css">
+<link rel="stylesheet" href="net.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<script type="module" src="app.js"></script>
+</head>
+<body data-page="today">
+<header id="top">
+  <a class="brand" href="#today"><span class="seal" lang="en">N1</span><b>0–N1 日语学习</b></a>
+  <nav id="nav" aria-label="主要页面"></nav>
+  <div class="tools">
+    <span id="ai" data-desc="批改、“今天这一集”、进阶测验都用这里选的 AI。写好以后由另一家再检查一遍。" hidden></span>
+    <a id="gear" class="tbtn" href="#settings" aria-label="设置" title="设置"></a>
+    <button id="theme" class="tbtn" aria-label="外观"></button>
+    <button id="fs" class="tbtn" aria-label="全屏"></button>
+    <a id="map" class="mapbtn" href="http://localhost:4100" title="回日语学习地图"></a>
+  </div>
+</header>
+<main id="main"></main>
+<div id="lyr" role="dialog" aria-label="歌词页" hidden></div>
+<div id="bar" role="region" aria-label="播放器" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="viewer" aria-label="放大图片">
+  <div class="vbar"><button class="btn soft" data-act="zoom-size">放大或缩小</button><button class="btn soft" data-act="zoom-close">关闭</button></div>
+  <div class="vbody"><img alt="插图"></div>
+</dialog>
+<dialog id="wsheet" aria-label="这个单词"></dialog>
+<audio id="audio" preload="auto"></audio>
+<noscript>请打开浏览器的 JavaScript。</noscript>
+</body>
+</html>

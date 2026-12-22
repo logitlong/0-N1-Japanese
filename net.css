@@ -1,0 +1,68 @@
+/* 语法归类、易混词；点开单词的小窗 */
+.notes.net { grid-template-columns: minmax(0, 1fr); }
+.net .net-list, .net .net-body { padding: var(--s4); }
+.net-sec { display: flex; align-items: baseline; gap: var(--s2); margin: var(--s5) 0 var(--s3); color: var(--deep); }
+.net-sec:first-child { margin-top: 0; }
+.net-sec small { color: var(--muted); font-size: var(--fs2); font-weight: 400; }
+.net-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: var(--s3); }
+.net-card { display: grid; gap: var(--s2); align-content: start; padding: var(--s3) var(--s4); border: 1px solid var(--line); box-shadow: none; transition: border-color var(--t) var(--ease); }
+.net-card b { display: flex; align-items: center; gap: var(--s2); font-size: var(--fs3); }
+.net-card.later { opacity: .62; }
+@media (hover: hover) { .net-card:hover { border-color: var(--accent); } }
+.net-ms { display: flex; flex-wrap: wrap; gap: 0 var(--s3); color: var(--ink2); font-size: var(--j1); line-height: 1.8; }
+.net-done { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; color: var(--muted); font-size: var(--fs1); font-weight: 600; white-space: nowrap; }
+.net-done.ok { color: var(--accent); }
+.net-done .ic { width: 14px; height: 14px; }
+
+.net-tip { display: flex; gap: var(--s3); padding: var(--s4); border-radius: var(--r2); background: var(--soft); color: var(--deep); font-weight: 600; line-height: 2; }
+.net-tip .ic { margin-top: .4em; }
+.net-ms2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--s3); margin-top: var(--s4); }
+.net-m { display: flex; flex-direction: column; gap: var(--s2); min-width: 0; padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r2); background: var(--panel); }
+.net-m header { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s2); }
+.net-m h2 { font-size: var(--j4); line-height: 1.5; }
+.net-m header .n-kana { margin: 0; }
+.net-m header .tag { margin-left: auto; }
+.net-zh { color: var(--muted); font-size: var(--fs3); }
+.net-diff { line-height: 1.9; }
+.net-ex { padding: var(--s3); border-radius: var(--r1); background: var(--sunk); }
+.net-ex .ja { font-size: var(--j2); line-height: 2; }
+.net-m footer { display: flex; margin-top: auto; }
+.net-m footer .btn { margin-left: calc(-1 * var(--s3)); }
+.net-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); padding: var(--s5) 0 var(--s2); }
+.net-foot .net-done { margin: 0; font-size: var(--fs3); }
+.net-pn { display: flex; gap: var(--s2); }
+.btn.off { opacity: .4; pointer-events: none; }
+.tag.bad { color: var(--red); }
+
+.wmore, .gmore .form { max-width: 100%; text-align: left; }
+.wmore > span { min-width: 0; }
+.wcard .wmore, .n-c .wmore { justify-content: flex-start; width: max-content; min-width: 0; padding: 0; border: 0; }
+.wcard .wmore { min-height: 28px; margin-top: var(--s1); }
+@media (hover: hover) { .wmore:hover { text-decoration: underline; text-underline-offset: 4px; } }
+.face .wmore { margin-top: var(--s3); }
+.gmore { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-top: var(--s5); }
+
+#wsheet { width: min(560px, calc(100vw - 2 * var(--s4))); height: fit-content; max-height: min(80dvh, 760px); padding: 0; border: 1px solid var(--line); border-radius: var(--r3); background: var(--panel); color: var(--ink); box-shadow: var(--s-2); }
+#wsheet[open] { display: flex; flex-direction: column; overflow: hidden; }
+#wsheet::backdrop { background: rgba(8, 24, 32, .45); }
+.ws-head { display: flex; align-items: center; gap: var(--s3); padding: var(--s4) var(--s4) var(--s3) var(--s5); border-bottom: 1px solid var(--line); }
+.ws-head h2 { font-size: var(--fs8); line-height: 1.7; }
+.ws-body { display: grid; gap: var(--s3); overflow-y: auto; overscroll-behavior: contain; padding: var(--s4) var(--s5) var(--s5); }
+.ws-zh { font-size: var(--fs5); }
+.ws-zh .pos, .ws-zh small { margin-left: var(--s2); }
+.ws-body section { display: grid; gap: var(--s2); justify-items: start; padding-top: var(--s4); border-top: 1px solid var(--line); }
+.ws-body h3 { color: var(--deep); }
+.ws-ms, .ws-ex { display: grid; gap: var(--s2); width: 100%; }
+.ws-ms li { display: grid; grid-template-columns: minmax(5em, max-content) minmax(0, 1fr); gap: var(--s3); padding: var(--s2) var(--s3); border-radius: var(--r1); background: var(--sunk); font-size: var(--fs3); line-height: 1.8; }
+.ws-ms li.me { background: var(--soft); }
+.ws-ms .ja { font-size: var(--j2); }
+.ws-ex .ja { font-size: var(--j2); line-height: 2; }
+.ws-ex .tag { margin-left: var(--s2); }
+
+@media (min-width: 1000px) and (min-height: 620px) { body[data-page="net"] main { height: 100dvh; padding-top: calc(var(--top) + var(--st) + var(--s4)); padding-bottom: calc(var(--bar) + var(--s4)); } }
+@media (max-width: 999px), (max-height: 619px) { .net .net-list, .net .net-body { overflow: visible; } }
+@media (max-width: 699px) {
+  .net .net-list, .net .net-body { padding: var(--s3); }
+  #wsheet { width: 100%; max-width: none; max-height: 86dvh; margin: auto 0 0; border-radius: var(--r3) var(--r3) 0 0; padding-bottom: var(--sb); }
+  .ws-ms li { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
