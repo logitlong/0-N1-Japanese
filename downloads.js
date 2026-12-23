@@ -47,7 +47,7 @@ async function runJob(l, job) {
       before += f.bytes || 0; job.done = before; refreshDownloads();
     }
     for (const f of imagesOf(handout)) await store.saveFile(f, job.ctrl.signal);
-    for (const f of new Set(drills.filter((d) => d.by).map((d) => d.f))) if (!store.downloaded.has(f)) await store.saveFile(f, job.ctrl.signal); // 补的声音
+    for (const f of new Set([...drills.filter((d) => d.by).map((d) => d.f), ...drills.map((d) => d.seq?.f).filter(Boolean)])) if (!store.downloaded.has(f)) await store.saveFile(f, job.ctrl.signal); // 补的声音
     if (data.kana && l.id.startsWith("fy-") && !store.downloaded.has(data.kana.f)) await store.saveFile(data.kana.f, job.ctrl.signal);
     for (const f of await extrasOf(pl.info(l.id).unit)) if (!store.downloaded.has(f)) await store.saveFile(f, job.ctrl.signal);
     jobs.delete(l.id);

@@ -82,8 +82,9 @@ export const LOOPS = ["off", "line", "track"];
 export const LOOP_NAMES = { off: "不循环", line: "这一句", track: "整条" };
 export const nextLoop = (m) => LOOPS[(LOOPS.indexOf(m) + 1) % LOOPS.length];
 
-// 没有朗读版的课：电脑读音都在同一个声音文件里，一课的词挨着，当成一段录音来放
-export function voicedTrack(drills) {
+// 没有朗读版的课：有拼好的一段（seq）就放它；发音篇的电脑读音本来就在同一个声音文件里，一课的词挨着，当成一段录音来放
+export function voicedTrack(all) {
+  const drills = (all || []).some((d) => d.seq?.f) ? all.filter((d) => d.seq?.f).map((d) => ({ ...d, ...d.seq, by: "tts", zs: null, ze: null, forms: null })) : all;
   const said = (drills || []).filter((d) => d.by === "tts" && d.f && num(d.js) && num(d.je)), path = said[0]?.f, mine = said.filter((d) => d.f === path);
   return { path, drills: mine.map((d) => ({ ...d, ok: true, reps: null })), duration: Math.max(0, ...mine.map((d) => d.je)) + 1.2 };
 }
