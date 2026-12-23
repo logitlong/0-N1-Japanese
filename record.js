@@ -118,7 +118,8 @@ PAGES.settings = async (r, alive, main) => {
       ${row("快进、快退", "按左右键一次跳多少", optSeg("seek", ["5", "10", "15", "30"].map((v) => [v, `${v} 秒`]), "快进、快退"))}
       ${row("歌词页每句只听一遍", "朗读版原来每句念三遍", sw("once", "歌词页每句只听一遍", pl.P.once))}
       ${row("留给自己说的时间", "跟读和走路练时，每句后面停多久", optSeg("gap", [["s", "短"], ["m", "标准"], ["l", "长"]], "留给自己说的时间"))}`],
-    store.LOCAL && ["ai", "AI", I.spark, `
+    !store.ai.on && store.ai.pc && store.ready() && ["ai", "AI", I.spark, row("现在没连上", "批改、说话识别、出新卷子、编新的一集，用的是这台电脑上的 AI。从学习地图点进来，服务会自动打开。", `<button class="btn" data-act="ai-find">再连一次</button>`)],
+    store.ai.on && ["ai", "AI", I.spark, `
       ${row("每天自动编一集", "用你学过的词编一段新对话，一个 AI 写，另一个 AI 检查", sw("epauto", "每天自动编一集"))}
       ${row("用哪个 AI", "Claude、Gemini、GPT 都能选，模型和思考强度也能换", `<span class="muted">点右上角的按钮选</span>`)}`],
     ["goal", "每天的目标", I.target, `${row("每天学多久", "今天页上会显示完成了多少", optSeg("goal", ["15", "30", "45", "60", "90"].map((v) => [v, `${v} 分`]), "每天学多久"))}`],

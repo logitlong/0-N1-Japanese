@@ -58,6 +58,10 @@
 }
 
 /* 右上角选 AI：按钮和别的板块是同一份，样子换成这里的 */
+/* 线上版在电脑上没连上 AI：窗口窄也要看得到字 */
+#aioff { width: auto; margin: 0; padding: 0 var(--s4); gap: var(--s2); border: 1px dashed var(--line); border-radius: 999px; background: none; color: var(--muted); font: inherit; white-space: nowrap; cursor: pointer; }
+#aioff:hover { color: var(--ink); }
+#aioff span { display: inline; }
 .jpai { position: relative; display: inline-flex; color: var(--ink); }
 .jpai [hidden] { display: none; }
 .jpai button, .jpai select { font: inherit; color: inherit; }

@@ -1,6 +1,7 @@
 // 数据层：课程内容、下载、学习记录。
 // - 本机（网址是 localhost）：内容走本机服务；记录存在这台 Mac 上。不联网。
 // - 线上版：用令牌从私有仓库读取；记录写到私有仓库 progress 分支。
+//   在电脑上打开时借这台电脑的本机服务来用 AI（见下面 ai）；手机上没有。
 // 令牌只放在 localStorage 和发给 api.github.com 的 Authorization 头里。
 import { merge, normalize, changes, syncOnce } from "./merge.js";
 import { github, encPath, AppError } from "./github.js";
@@ -18,6 +19,34 @@ const ls = {
   set(k, v) { try { localStorage.setItem(k, v); return true; } catch { return false; } },
   del(k) { try { localStorage.removeItem(k); } catch {} },
 };
+
+// ---------- AI 在哪 ----------
+// 本机版：就是同一个服务。线上版：在电脑上打开时试一下这台电脑的服务，连上了 AI 就全都有；手机不试，也不显示。
+const MAC = "http://127.0.0.1:4187";
+const isPC = () => !(matchMedia("(pointer: coarse)").matches || /Android|iPhone|iPad|Mobile/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
+// on：能用；pc：这台是电脑；off：试过了，没连上
+export const ai = { on: LOCAL, base: LOCAL ? "" : MAC, pc: LOCAL || isPC(), off: false, onChange: () => {} };
+const setAI = (on) => { if (ai.on === on && ai.off === !on) return; ai.on = on; ai.off = !on; ai.onChange(); };
+const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+let finding = null;
+// 没填令牌的人打开公开的网页，不去碰他的电脑。Chrome 第一次会问能不能访问这台设备上的服务，点允许之前请求一直等着
+export function findAI(waits = [0, 1500, 4000, 10000]) { // 刚从学习地图点过来时，服务可能还在启动，多试几次
+  if (LOCAL || ai.on || !ai.pc || !ghCfg()) return Promise.resolve(ai.on);
+  return (finding ||= (async () => {
+    let on = false;
+    for (const ms of waits) {
+      await wait(ms);
+      try { on = (await (await fetch(`${MAC}/api/health`, { cache: "no-store", signal: AbortSignal.timeout(120000) })).json()).app === "n1jp"; } catch {}
+      if (on) break;
+    }
+    finding = null;
+    setAI(on);
+    return on;
+  })());
+}
+export const lostAI = () => { if (!LOCAL) setAI(false); };
+// AI 刚编好的东西先从这台电脑读，不用等它传上去
+const MADE = /^(data|audio)\/(quiz|use|daily)\//;
 
 // ---------- 令牌 ----------
 export function ghCfg() { try { const c = JSON.parse(ls.get(K.cfg)); return c?.token ? c : null; } catch { return null; } }
@@ -39,6 +68,10 @@ async function fetchFile(path, signal) {
   if (LOCAL) {
     try { return await fetch(encPath(path), { cache: "no-cache", signal }); }
     catch (e) { if (e.name === "AbortError") throw e; throw new AppError("连不上本机服务", "offline"); }
+  }
+  if (ai.on && MADE.test(path)) {
+    try { const r = await fetch(`${MAC}/${encPath(path)}`, { cache: "no-cache", signal }); if (r.ok) return r; }
+    catch (e) { if (e.name === "AbortError") throw e; lostAI(); }
   }
   return remote().file(path, signal);
 }

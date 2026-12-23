@@ -91,7 +91,7 @@ function answerHTML(k, { ask, model, modelAt, modelZh }) {
     const by = itemsOf(doc), f = r.fb;
     const chips = (ids) => ids.map((id) => f.names?.[id] || shortName(by.get(id) || { ja: "" })).filter(Boolean).map((n) => `<span class="uchip" lang="ja">${esc(n)}</span>`).join("");
     return `<div class="ures ${r.level || ""}">
-      ${f ? `<p class="ulevel">${r.level === "bad" ? I.undo : I.check}<b>${LEVEL[r.level]}</b></p><p class="usay">${mixHTML(f.say)}</p>` : `<p class="ulevel wait">${d.state === "judging" ? `<i class="spin"></i><b>AI 正在看你的回答…</b>` : `${I.clock}<b>还没批</b>`}</p>${d.state === "judging" ? "" : `<p class="muted">${esc(d.error || "回答先存着，连上这台 Mac 就能批。")}</p>`}`}
+      ${f ? `<p class="ulevel">${r.level === "bad" ? I.undo : I.check}<b>${LEVEL[r.level]}</b></p><p class="usay">${mixHTML(f.say)}</p>` : `<p class="ulevel wait">${d.state === "judging" ? `<i class="spin"></i><b>AI 正在看你的回答…</b>` : `${I.clock}<b>还没批</b>`}</p>${d.state === "judging" ? "" : `<p class="muted">${esc(d.error || "回答先存着，在电脑上打开就能让 AI 批。")}</p>`}`}
       <div class="usaid"><span class="muted">你说的</span><p class="ja" lang="ja">${esc(r.text)}</p></div>
       ${f?.fixes?.length ? `<ul class="ufix">${f.fixes.map((x) => `<li><p lang="ja"><s>${richHTML(x.from)}</s>${I.right}<b>${richHTML(x.to)}</b></p><p class="muted">${mixHTML(x.why)}</p></li>`).join("")}</ul>` : ""}
       ${f?.missed?.length ? `<p class="muted">没讲到的：${esc(f.missed.join("；"))}</p>` : ""}
@@ -99,14 +99,14 @@ function answerHTML(k, { ask, model, modelAt, modelZh }) {
       ${f?.used?.length ? `<p class="uused1"><span class="muted">用上了</span>${chips(f.used)}</p>` : ""}
       ${f?.tip ? `<div class="utip"><span class="muted">这里还可以用 <b lang="ja">${esc(gramName(f.tip.name))}</b></span><p class="ja" lang="ja">${richHTML(f.tip.ja)}</p></div>` : ""}
       ${sample}
-      <div class="uact"><button class="btn soft" data-act="uagain" data-k="${k}">${I.undo}再说一次</button>${!f && d.state !== "judging" && store.LOCAL ? `<button class="btn primary" data-act="ujudge" data-k="${k}">让 AI 批</button>` : ""}</div></div>`;
+      <div class="uact"><button class="btn soft" data-act="uagain" data-k="${k}">${I.undo}再说一次</button>${!f && d.state !== "judging" && store.ai.on ? `<button class="btn primary" data-act="ujudge" data-k="${k}">让 AI 批</button>` : ""}</div></div>`;
   }
   const on = d.state === "rec", busy = d.state === "stt";
   return `<div class="uans">
-    <div class="usay-row">${store.LOCAL ? `<button class="umic ${on ? "on" : ""}" data-act="umic" data-k="${k}" ${busy ? "disabled" : ""} aria-label="${on ? "说完了" : "开始说"}">${busy ? `<i class="spin"></i>` : on ? I.stop : I.mic}</button>` : ""}
-    <textarea id="utext" data-k="${k}" lang="ja" rows="${ask ? 2 : 4}" placeholder="${store.LOCAL ? "点麦克风说，也能打字" : "在这里打字"}" ${on || busy ? "disabled" : ""}>${esc(d.text)}</textarea></div>
+    <div class="usay-row">${store.ai.on ? `<button class="umic ${on ? "on" : ""}" data-act="umic" data-k="${k}" ${busy ? "disabled" : ""} aria-label="${on ? "说完了" : "开始说"}">${busy ? `<i class="spin"></i>` : on ? I.stop : I.mic}</button>` : ""}
+    <textarea id="utext" data-k="${k}" lang="ja" rows="${ask ? 2 : 4}" placeholder="${store.ai.on ? "点麦克风说，也能打字" : "在这里打字"}" ${on || busy ? "disabled" : ""}>${esc(d.text)}</textarea></div>
     ${d.error ? `<p class="warn" role="alert">${esc(d.error)}</p>` : ""}
-    <div class="uact">${store.LOCAL ? `<p class="umicnote" role="status">${on ? `正在录 <b id="mictime">0:00</b>，说完再点一下` : busy ? "正在变成文字…" : d.text ? "识别错的地方可以直接改" : "点一下麦克风开始说，说完再点一下"}</p>` : ""}<span class="grow"></span>${d.model ? "" : `<button class="btn quiet" data-act="umodel" data-k="${k}">${I.eye}想不出来，看示范</button>`}${r?.text ? `<button class="btn quiet" data-act="uback" data-k="${k}">看上次的点评</button>` : ""}<button class="btn primary" data-act="usend" data-k="${k}" ${d.text.trim() && !on && !busy ? "" : "disabled"}>${store.LOCAL ? "交给 AI 看" : "先存着"}</button></div>
+    <div class="uact">${store.ai.on ? `<p class="umicnote" role="status">${on ? `正在录 <b id="mictime">0:00</b>，说完再点一下` : busy ? "正在变成文字…" : d.text ? "识别错的地方可以直接改" : "点一下麦克风开始说，说完再点一下"}</p>` : ""}<span class="grow"></span>${d.model ? "" : `<button class="btn quiet" data-act="umodel" data-k="${k}">${I.eye}想不出来，看示范</button>`}${r?.text ? `<button class="btn quiet" data-act="uback" data-k="${k}">看上次的点评</button>` : ""}<button class="btn primary" data-act="usend" data-k="${k}" ${d.text.trim() && !on && !busy ? "" : "disabled"}>${store.ai.on ? "交给 AI 看" : "先存着"}</button></div>
     ${d.model ? sample : ""}</div>`;
 }
 ACTS.umodel = (b) => { draft(b.dataset.k).model = true; redraw(); };
@@ -120,7 +120,7 @@ function send(k) {
   save(k, { text, mode: d.mode, n: (rec(k)?.n || 0) + 1 });
   pl.addStudy(0, 1);
   Object.assign(d, { again: false, error: "", model: false });
-  if (store.LOCAL) judge(k); else redraw();
+  if (store.ai.on) judge(k); else redraw();
 }
 async function judge(k) {
   const r = rec(k), d = draft(k), i = k.lastIndexOf("/");
@@ -219,7 +219,8 @@ ACTS.ushow = (b) => { const k = b.dataset.v; ls.set(`n1jp.${k}`, prefs[k] ? "0" 
 // ---------- 今天这一集 ----------
 export const daily = { state: null, timer: 0 }; // 本机服务说的：编好没有、编到哪一步
 export async function askDaily(make) {
-  if (!store.LOCAL) return null;
+  if (!store.ai.on) return null;
+  if (make && !store.LOCAL) await store.syncNow(); // 刚学的先传上去，编的时候才用得上
   try { daily.state = await api(make ? "/api/daily/make" : "/api/daily", make ? {} : undefined); } catch (e) { daily.state = { error: e.message, enough: true }; }
   return daily.state;
 }

@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-uWTUKpVI86qi4sca+hNTTglFTHWAJ2xkQG8vNXRKSG0='; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://api.github.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-uWTUKpVI86qi4sca+hNTTglFTHWAJ2xkQG8vNXRKSG0='; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://api.github.com http://127.0.0.1:4187; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#f5fafc">
@@ -29,6 +29,7 @@
   <nav id="nav" aria-label="主要页面"></nav>
   <div class="tools">
     <span id="ai" data-desc="批改、“今天这一集”、进阶测验都用这里选的 AI。写好以后由另一家再检查一遍。" hidden></span>
+    <button id="aioff" class="mapbtn" data-act="ai-find" title="点一下再连一次" hidden></button>
     <a id="gear" class="tbtn" href="#settings" aria-label="设置" title="设置"></a>
     <button id="theme" class="tbtn" aria-label="外观"></button>
     <button id="fs" class="tbtn" aria-label="全屏"></button>

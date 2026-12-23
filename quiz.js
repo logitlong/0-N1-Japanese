@@ -41,6 +41,7 @@ const jobs = new Map(); // key 或 “v:题号” → { making, error, id }，�
 async function ask(key, make) {
   const m = key.match(/^v:(.+)\/(\d+)$/);
   let j;
+  if (make && !store.LOCAL) await store.syncNow(); // 刚学的先传上去，出题时才用得上
   try { j = make ? await api(m ? "/api/quiz/variant" : "/api/quiz/make", m ? { id: m[1], n: Number(m[2]) } : { key }) : await api(`/api/quiz?key=${encodeURIComponent(key)}`); }
   catch (e) { j = { making: "", error: e.message, id: "" }; }
   const was = jobs.get(key);
@@ -90,8 +91,8 @@ function inputHTML(q) {
   if (T.self) return `<div class="umodel"><p class="eyebrow">${zh ? "意思" : "参考答案"}</p><p class="ja" lang="${zh ? "zh-CN" : "ja"}">${zh ? esc(it.zh) : richHTML(it.t === "fill" ? it.answer : it.ja)}</p></div>
     <div class="usaid"><span class="muted">你的回答</span><p>${esc(T.text)}</p></div><p class="muted">${esc(T.error)}自己对一下，意思到了就算对。</p>
     <div class="uact"><span class="grow"></span><button class="btn soft" data-act="q-self" data-v="bad">没说对</button><button class="btn primary" data-act="q-self" data-v="good">说对了</button></div>`;
-  return `<div class="uans"><div class="usay-row">${store.LOCAL ? `<button class="umic ${on ? "on" : ""}" data-act="q-mic" ${busy || judging ? "disabled" : ""} aria-label="${on ? "说完了" : "开始说"}">${busy ? `<i class="spin"></i>` : on ? I.stop : I.mic}</button>` : ""}
-      <textarea id="qtext" lang="${zh ? "zh-CN" : "ja"}" rows="2" aria-label="你的回答" placeholder="${it.t === "fill" ? "只写空里的部分" : store.LOCAL ? `点麦克风${zh ? "用中文" : ""}说，也能打字` : "在这里打字"}" ${on || busy || judging ? "disabled" : ""}>${esc(T.text)}</textarea></div>
+  return `<div class="uans"><div class="usay-row">${store.ai.on ? `<button class="umic ${on ? "on" : ""}" data-act="q-mic" ${busy || judging ? "disabled" : ""} aria-label="${on ? "说完了" : "开始说"}">${busy ? `<i class="spin"></i>` : on ? I.stop : I.mic}</button>` : ""}
+      <textarea id="qtext" lang="${zh ? "zh-CN" : "ja"}" rows="2" aria-label="你的回答" placeholder="${it.t === "fill" ? "只写空里的部分" : store.ai.on ? `点麦克风${zh ? "用中文" : ""}说，也能打字` : "在这里打字"}" ${on || busy || judging ? "disabled" : ""}>${esc(T.text)}</textarea></div>
     ${T.error ? `<p class="warn" role="alert">${esc(T.error)}</p>` : ""}
     <div class="uact"><p class="umicnote" role="status">${on ? `正在录 <b id="mictime">0:00</b>，说完再点一下` : busy ? "正在变成文字…" : judging ? "AI 正在看…" : ""}</p><span class="grow"></span><button class="btn quiet" data-act="q-skip" ${judging ? "disabled" : ""}>不会，看答案</button><button class="btn primary" data-act="q-send" ${T.text.trim() && !on && !busy && !judging ? "" : "disabled"}>${judging ? `<i class="spin"></i>` : ""}提交<kbd>回车</kbd></button></div></div>`;
 }
@@ -133,7 +134,7 @@ async function send() {
   const q = cur(), T = Q.T, text = T.text.trim();
   if (!text || T.state) return;
   if (exact(q.item, text)) return finish({ l: "good", a: text });
-  if (!store.LOCAL) { T.self = true; T.error = ""; return draw(); }
+  if (!store.ai.on) { T.self = true; T.error = ""; return draw(); }
   T.state = "judging"; T.error = ""; draw();
   try {
     const { level, ...fb } = await api("/api/quiz/judge", { id: q.id, n: q.n, answer: text, mode: T.mode });
@@ -179,7 +180,8 @@ PAGES.quiz = async (r, alive, main) => {
   const key = r.a || "started";
   Q = null;
   if (!main.querySelector(".qpage")) main.innerHTML = `<div class="loading">正在打开…</div>`;
-  const j = store.LOCAL ? jobs.get(key)?.making ? jobs.get(key) : await ask(key) : await savedPaper(key);
+  let j = !store.ai.on ? null : jobs.get(key)?.making ? jobs.get(key) : await ask(key);
+  if (!store.ai.on) j = await savedPaper(key); // 手机上，或者中途连不上了
   if (!alive()) return;
   if (j?.id && j.id > (rec(key)?.id || "")) saveQuiz(key, { id: j.id, res: {} }); // 有新出好的卷子
   const mine = rec(key), paper = mine ? await loadPaper(mine.id) : null;
@@ -190,7 +192,7 @@ PAGES.quiz = async (r, alive, main) => {
   if (j?.making) { body.innerHTML = making(key, "一个 AI 出题，另一个 AI 先做一遍，做出来不一样的不要。要两三分钟，可以先去学别的，出好了会告诉你。"); return; }
   if (!paper) {
     body.innerHTML = `<section class="panel qempty">${I.spark}<h2>用你学过的词和语法，现出 10 道新题</h2><p class="muted">选词、听力、填空、用日语说、回答问题都有。课文里的原句不会出现，考的是会不会用。</p>
-      ${j?.error ? `<p class="warn" role="alert">${esc(j.error)}</p>` : ""}${store.LOCAL ? `<button class="btn primary xl" data-act="q-make" data-v="${esc(key)}">${j?.error ? "再试一次" : "出一张卷子"}</button>` : `<p>这个范围还没有卷子。在电脑上出一张，手机上就能做。</p>`}</section>`;
+      ${j?.error ? `<p class="warn" role="alert">${esc(j.error)}</p>` : ""}${store.ai.on ? `<button class="btn primary xl" data-act="q-make" data-v="${esc(key)}">${j?.error ? "再试一次" : "出一张卷子"}</button>` : `<p>这个范围还没有卷子。${store.ai.pc ? "现在没连上这台电脑上的 AI，连上以后就能出一张。" : "在电脑上出一张，手机上就能做。"}</p>`}</section>`;
     return;
   }
   const list = paper.items.map((item, n) => ({ id: paper.id, n, item, f: paper.audio, from: rangeName(key) })), res = { ...mine.res };
@@ -201,7 +203,7 @@ const lineHTML = (q, res) => `<li class="${isRight(res) ? "" : "bad"}">${isRight
 function paperEnd(key, list, res, j) {
   const right = scoreOf(res), bad = wrongCount();
   Q.body.innerHTML = `<section class="panel qend"><div class="qscore"><p class="bignum"><b>${right}</b><span>/ ${list.length} 题对了</span></p><p class="muted">${right === list.length ? "全对，这些都会用了。" : "没对的已经放进错题本。"}</p>${j?.error ? `<p class="warn" role="alert">${esc(j.error)}</p>` : ""}
-      <div class="row">${store.LOCAL ? `<button class="btn primary" data-act="q-make" data-v="${esc(key)}">换一张新卷子</button>` : ""}${bad ? `<a class="btn soft" href="#wrong">错题本 ${bad} 题</a>` : ""}<a class="btn quiet" href="#review">回复习</a></div></div>
+      <div class="row">${store.ai.on ? `<button class="btn primary" data-act="q-make" data-v="${esc(key)}">换一张新卷子</button>` : ""}${bad ? `<a class="btn soft" href="#wrong">错题本 ${bad} 题</a>` : ""}<a class="btn quiet" href="#review">回复习</a></div></div>
     <ul class="qlist">${list.map((q, i) => lineHTML(q, res[i])).join("")}</ul></section>`;
 }
 ACTS["q-make"] = (b) => ask(b.dataset.v, true);
@@ -220,11 +222,11 @@ async function askLost() {
 }
 PAGES.wrong = async (r, alive, main) => {
   Q = null;
-  if (store.LOCAL && varying().length) { await askLost(); if (!alive()) return; }
+  if (store.ai.on && varying().length) { await askLost(); if (!alive()) return; }
   const all = [wrongList(store.S.wrong), wrongList(store.S.wrong, 1)], list = all[tab];
   const row = (w) => {
     const j = jobs.get(`v:${w.k}`), q = { item: w.item, f: w.f };
-    const vary = j?.making ? `<span class="muted qwait"><i class="spin"></i><span>${esc(j.making)}</span></span>` : j?.id ? `<button class="btn primary" data-act="w-new" data-k="${esc(w.k)}">出好了，做一做</button>` : store.LOCAL ? `<button class="btn quiet" data-act="w-vary" data-k="${esc(w.k)}">${I.spark}换个说法出一道</button>` : "";
+    const vary = j?.making ? `<span class="muted qwait"><i class="spin"></i><span>${esc(j.making)}</span></span>` : j?.id ? `<button class="btn primary" data-act="w-new" data-k="${esc(w.k)}">出好了，做一做</button>` : store.ai.on ? `<button class="btn quiet" data-act="w-vary" data-k="${esc(w.k)}">${I.spark}换个说法出一道</button>` : "";
     return `<li class="panel witem"><p class="eyebrow">${KIND[w.item.t]}<span>${esc(w.from || "")}${w.bad > 1 ? ` · 错了 ${w.bad} 次` : ""}</span></p><p class="wask">${askText(w.item)}</p>
       <details data-k="${esc(w.k)}" ${opened.has(w.k) ? "open" : ""}><summary>看答案</summary><p class="ja" lang="ja">${richHTML(answerOf(w.item))}${say(q, "at", "这一句")}</p><p class="muted">${esc(w.item.t === "qa" ? w.item.jaZh : w.item.zh)}</p>${w.item.note ? `<p class="qnote">${mixHTML(w.item.note)}</p>` : ""}</details>
       ${j?.error ? `<p class="warn" role="alert">${esc(j.error)}</p>` : ""}

@@ -40,13 +40,27 @@ document.addEventListener("fullscreenchange", fsIcon);
 if (!document.fullscreenEnabled) $("#fs").hidden = true;
 $("#gear").innerHTML = I.gear;
 $("#map").innerHTML = `${I.map}<span>学习地图</span>`;
-$("#map").hidden = !LOCAL;
-// 右上角选 AI：和别的板块同一份代码，由本机服务给；线上没有
-if (LOCAL) {
-  const el = $("#ai"), s = document.createElement("script");
-  s.src = "/jp-ai.js"; s.onload = () => { el.hidden = false; window.jpAi.mount(el); };
-  document.head.append(s);
+// 右上角选 AI：和别的板块同一份代码。线上版在电脑上连上了才有；没连上时换成一个能重试的按钮，手机上什么都不显示
+let picker = null;
+async function drawAI() {
+  const { on, off, pc, base } = store.ai, el = $("#ai");
+  $("#map").hidden = !on;
+  $("#aioff").hidden = !(off && pc && store.ready());
+  if (!on) { el.hidden = true; return; }
+  await (picker ||= new Promise((ok) => { const s = document.createElement("script"); s.src = "jp-ai.js"; s.onload = () => { window.jpAi.mount(el, { base }); ok(); }; s.onerror = () => { picker = null; }; document.head.append(s); }));
+  el.hidden = !store.ai.on;
 }
+$("#aioff").innerHTML = `${I.spark}<span>AI 没连上</span>`;
+ACTS["ai-find"] = async () => {
+  toast("正在连这台电脑上的 AI…");
+  toast(await store.findAI([0, 1000]) ? "AI 连上了" : "没连上：这台电脑上的服务没开。从学习地图点进来会自动打开。");
+};
+store.ai.onChange = () => {
+  drawAI();
+  const typing = document.activeElement?.matches("input, select, textarea") && document.activeElement.value;
+  if (store.ai.on && !typing && ["today", "review", "quiz", "redo", "wrong", "episode", "settings", "unit"].includes(route().tab) && !$(".loading", main) && !$(".flip", main)) render({ keep: true });
+};
+drawAI();
 const TABS = [["today", "今天", I.home], ["courses", "课程", I.book], ["review", "复习", I.repeat], ["notes", "笔记", I.note], ["record", "记录", I.calendar]];
 $("#nav").innerHTML = TABS.map(([k, name, icon]) => `<a href="#${k}" data-tab="${k}">${icon}<span>${name}</span></a>`).join("");
 
@@ -135,6 +149,7 @@ document.addEventListener("submit", async (e) => {
   try {
     await store.saveToken($("#token").value.trim(), $("#repo").value.trim());
     store.sync.state = "idle";
+    await store.findAI([0]);
     await data.loadCatalog(); await store.syncNow(); pl.restore(); render(); toast("令牌保存好了");
   } catch (err) { msg.textContent = err.message; btn.disabled = false; }
 });
@@ -167,7 +182,7 @@ pl.whenPaused(() => store.syncNow());
 addEventListener("pagehide", () => { pl.savePos(true); if (LOCAL) store.flush(); else if (store.dirty()) store.syncNow(); });
 document.addEventListener("visibilitychange", async () => {
   if (document.visibilityState === "hidden") { pl.savePos(true); if (store.dirty()) store.syncNow(); return; }
-  store.syncNow();
+  store.syncNow(); store.findAI([0]);
   if (Date.now() - data.catalogAt > 5 * 60000) { const v = data.catalog?.version, n = data.readyLevels.size; await data.loadCatalog(); if (data.catalog?.version !== v || data.readyLevels.size !== n) render({ keep: true }); }
 });
 addEventListener("online", async () => { await data.loadCatalog(); store.syncNow(); render({ keep: true }); });
@@ -197,6 +212,8 @@ function watchVersion() {
   main.innerHTML = `<div class="loading">正在打开…</div>`;
   watchVersion();
   if (LOCAL) await store.syncNow(); // 本机版先把记录文件读进来
+  const found = store.findAI(); // 不等它：没连上也照样能学
+  await Promise.race([found, new Promise((ok) => setTimeout(ok, 300))]);
   await Promise.all([store.scanDownloads(), data.loadCatalog()]);
   pl.restore();
   onPlayer("state");

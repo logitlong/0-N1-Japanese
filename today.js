@@ -50,7 +50,7 @@ async function drawEpisode(alive) {
   const box = document.getElementById("ep");
   clearTimeout(timer);
   if (!box || !alive()) return;
-  const today = dayKey(), auto = isOn("epauto"), view = () => dailyView({ local: store.LOCAL, auto, state: daily.state, last: data.useIndex.daily.at(-1), today });
+  const today = dayKey(), auto = isOn("epauto"), view = () => dailyView({ local: store.ai.on, auto, state: daily.state, last: data.useIndex.daily.at(-1), today });
   const show = () => { const k = view(), html = episodeCard(k, data.useIndex.daily.at(-1)); if (box.dataset.h !== html) { box.dataset.h = html; box.innerHTML = html; } syncEpisodeCard(); return k; };
   if (view() === "ready") return show();
   if (daily.state?.date !== today) await askDaily();
