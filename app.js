@@ -39,7 +39,7 @@ $("#fs").onclick = () => (document.fullscreenElement ? document.exitFullscreen()
 document.addEventListener("fullscreenchange", fsIcon);
 if (!document.fullscreenEnabled) $("#fs").hidden = true;
 $("#gear").innerHTML = I.gear;
-$("#map").innerHTML = `${I.map}<span>学习地图</span>`;
+$("#map").innerHTML = `${I.map}<span>学习中枢</span>`;
 // 右上角选 AI：和别的板块同一份代码。线上版在电脑上连上了才有；没连上时换成一个能重试的按钮，手机上什么都不显示
 let picker = null;
 async function drawAI() {
@@ -53,7 +53,7 @@ async function drawAI() {
 $("#aioff").innerHTML = `${I.spark}<span>AI 没连上</span>`;
 ACTS["ai-find"] = async () => {
   toast("正在连这台电脑上的 AI…");
-  toast(await store.findAI([0, 1000]) ? "AI 连上了" : "没连上：这台电脑上的服务没开。从学习地图点进来会自动打开。");
+  toast(await store.findAI([0, 1000]) ? "AI 连上了" : "没连上：这台电脑上的服务没开。从学习中枢点进来会自动打开。");
 };
 store.ai.onChange = () => {
   drawAI();

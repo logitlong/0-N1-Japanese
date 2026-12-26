@@ -30,7 +30,7 @@ const setAI = (on) => { if (ai.on === on && ai.off === !on) return; ai.on = on; 
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 let finding = null;
 // 没填令牌的人打开公开的网页，不去碰他的电脑。Chrome 第一次会问能不能访问这台设备上的服务，点允许之前请求一直等着
-export function findAI(waits = [0, 1500, 4000, 10000]) { // 刚从学习地图点过来时，服务可能还在启动，多试几次
+export function findAI(waits = [0, 1500, 4000, 10000]) { // 刚从学习中枢点过来时，服务可能还在启动，多试几次
   if (LOCAL || ai.on || !ai.pc || !ghCfg()) return Promise.resolve(ai.on);
   return (finding ||= (async () => {
     let on = false;
